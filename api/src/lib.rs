@@ -1,6 +1,10 @@
 use actix_files::Files;
 use actix_web::{error, middleware, web, App, Error, HttpRequest, HttpResponse, HttpServer};
 use listenfd::ListenFd;
+use migration::{
+    sea_orm::{Database, DatabaseConnection},
+    Migrator, MigratorTrait,
+};
 use std::env;
 use tera::Tera;
 
@@ -19,7 +23,7 @@ async fn not_found(data: web::Data<AppState>, request: HttpRequest) -> Result<Ht
 #[derive(Debug, Clone)]
 struct AppState {
     templates: tera::Tera,
-    // conn: DatabaseConnection,
+    conn: DatabaseConnection,
 }
 
 #[actix_web::main]
@@ -36,13 +40,13 @@ async fn start() -> std::io::Result<()> {
 
     // establish connection to database and apply migrations
     // -> create post table if not exists
-    // let conn = Database::connect(&db_url).await.unwrap();
-    // Migrator::up(&conn, None).await.unwrap();
+    let conn = Database::connect(&db_url).await.unwrap();
+    Migrator::up(&conn, None).await.unwrap();
 
     // // load tera templates and build app state
     let templates = Tera::new(concat!(env!("CARGO_MANIFEST_DIR"), "/templates/**/*")).unwrap();
-    // let state = AppState { templates, conn };
-    let state = AppState { templates };
+    let state = AppState { templates, conn };
+    // let state = AppState { templates };
 
     // create server and try to serve over socket if possible
     let mut listenfd = ListenFd::from_env();
