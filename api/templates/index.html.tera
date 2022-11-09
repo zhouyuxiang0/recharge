@@ -1,0 +1,3 @@
+{% extends "layout.html.tera" %} {% block content %}
+<div>test</div>
+{% endblock content %}

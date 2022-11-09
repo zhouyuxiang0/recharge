@@ -1,3 +1,4 @@
+extern crate nanoid;
 use actix_files::Files;
 use actix_web::{error, middleware, web, App, Error, HttpRequest, HttpResponse, HttpServer};
 use listenfd::ListenFd;
@@ -7,6 +8,7 @@ use migration::{
 };
 use std::env;
 use tera::Tera;
+mod merchant;
 
 async fn not_found(data: web::Data<AppState>, request: HttpRequest) -> Result<HttpResponse, Error> {
     let mut ctx = tera::Context::new();
@@ -21,9 +23,9 @@ async fn not_found(data: web::Data<AppState>, request: HttpRequest) -> Result<Ht
 }
 
 #[derive(Debug, Clone)]
-struct AppState {
-    templates: tera::Tera,
-    conn: DatabaseConnection,
+pub struct AppState {
+    pub templates: tera::Tera,
+    pub conn: DatabaseConnection,
 }
 
 #[actix_web::main]
@@ -71,7 +73,7 @@ async fn start() -> std::io::Result<()> {
 }
 
 fn init(cfg: &mut web::ServiceConfig) {
-    // cfg.service(list);
+    cfg.service(merchant::create_merchant);
     // cfg.service(new);
     // cfg.service(create);
     // cfg.service(edit);

@@ -10,7 +10,7 @@ pub struct Model {
     #[sea_orm(unique)]
     pub appid: String,
     pub secret: String,
-    pub create_time: String,
+    pub create_time: DateTime,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
