@@ -9,7 +9,7 @@ edition = "2021"
 name = "entity"
 path = "src/lib.rs"
 [dependencies]
-serde = { version = "1", features = ["derive"] }
+serde = "1.0"
 
 [dependencies.sea-orm]
 version = "^0.10.2" # sea-orm version

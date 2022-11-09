@@ -3,3 +3,5 @@
 pub mod prelude;
 
 pub mod merchant;
+pub mod transaction;
+pub mod wallet;

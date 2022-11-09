@@ -1,8 +1,9 @@
-use actix_web::{error, get, post, web, Error, HttpRequest, HttpResponse};
-
 use crate::AppState;
+use actix_web::{error, get, post, web, Error, HttpRequest, HttpResponse};
 use core::{sea_orm::prelude::Uuid, CreateMerchantDto, Mutation};
 use entity::merchant;
+use serde::{Deserialize, Serialize};
+use serde_json::json;
 
 use nanoid::nanoid;
 
@@ -19,14 +20,24 @@ pub async fn get_merchant(
     Ok(HttpResponse::Ok().content_type("text/html").body(body))
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+struct CreateMerchantRespDto {
+    pub statusCode: i32,
+    pub data: merchant::Model,
+    pub message: Option<String>,
+}
 #[post("/")]
 pub async fn create_merchant(data: web::Data<AppState>) -> Result<HttpResponse, Error> {
     let conn = &data.conn;
     let appid = nanoid!(16);
     let secret = nanoid!(16);
     let create_merchant_dto = CreateMerchantDto { appid, secret };
-    Mutation::create_merchant(conn, create_merchant_dto)
+    let data = Mutation::create_merchant(conn, create_merchant_dto)
         .await
         .expect("服务器出错");
-    Ok(HttpResponse::Ok().json("test"))
+    Ok(HttpResponse::Ok().json(CreateMerchantRespDto {
+        statusCode: 200,
+        data,
+        message: Option::None,
+    }))
 }

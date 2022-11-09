@@ -27,12 +27,14 @@ impl MigrationTrait for Migration {
                     .col(
                         ColumnDef::new(Wallet::Balance)
                             .decimal()
+                            .decimal_len(10, 2)
                             .not_null()
                             .default(Value::Int(Option::Some(0))),
                     )
                     .col(
                         ColumnDef::new(Wallet::Rate)
                             .decimal()
+                            .decimal_len(10, 2)
                             .not_null()
                             .default(Value::Int(Option::Some(1))),
                     )
