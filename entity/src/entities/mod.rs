@@ -2,6 +2,7 @@
 
 pub mod prelude;
 
+pub mod admin;
 pub mod merchant;
 pub mod transaction;
 pub mod wallet;

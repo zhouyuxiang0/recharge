@@ -8,7 +8,12 @@ use migration::{
 };
 use std::env;
 use tera::Tera;
+mod admin;
+mod admin_data;
+mod auth;
 mod merchant;
+mod types;
+mod wallet;
 
 async fn not_found(data: web::Data<AppState>, request: HttpRequest) -> Result<HttpResponse, Error> {
     let mut ctx = tera::Context::new();
@@ -74,8 +79,9 @@ async fn start() -> std::io::Result<()> {
 
 fn init(cfg: &mut web::ServiceConfig) {
     cfg.service(merchant::create_merchant);
-    // cfg.service(new);
-    // cfg.service(create);
+    cfg.service(admin::login);
+    cfg.service(wallet::recharge);
+    cfg.service(wallet::edit_recharge_rate);
     // cfg.service(edit);
     // cfg.service(update);
     // cfg.service(delete);

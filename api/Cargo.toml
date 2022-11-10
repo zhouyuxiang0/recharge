@@ -22,3 +22,6 @@ entity = { path = "../entity" }
 migration = { path = "../migration" }
 nanoid = "0.3"
 reqwest = "0.10.9"
+chrono = "0.4.19"
+jsonwebtoken = "7.2.0"
+derive_more = "0.99.11"
