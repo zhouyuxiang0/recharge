@@ -12,7 +12,6 @@ mod admin;
 mod admin_data;
 mod auth;
 mod merchant;
-mod types;
 mod wallet;
 
 async fn not_found(data: web::Data<AppState>, request: HttpRequest) -> Result<HttpResponse, Error> {

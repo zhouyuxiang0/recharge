@@ -1,5 +1,5 @@
-use crate::{admin_data, auth, AppState};
-use actix_web::{error, get, post, web, Error, HttpRequest, HttpResponse};
+use crate::{admin_data, AppState};
+use actix_web::{post, web, Error, HttpResponse};
 use core::{CreateMerchantDto, Mutation};
 use entity::merchant;
 use serde::{Deserialize, Serialize};

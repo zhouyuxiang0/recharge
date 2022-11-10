@@ -7,8 +7,8 @@ use serde::{Deserialize, Serialize};
 #[sea_orm(table_name = "transaction")]
 pub struct Model {
     #[sea_orm(primary_key)]
-    pub id: i32,
-    pub wallet_id: i32,
+    pub id: i64,
+    pub wallet_id: i64,
     #[sea_orm(column_type = "Decimal(Some((10, 2)))")]
     pub amount: Decimal,
     #[sea_orm(column_type = "Decimal(Some((10, 2)))")]

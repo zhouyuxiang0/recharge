@@ -1,10 +1,10 @@
 use core::Query;
 
-use actix_web::{patch, post, web, HttpResponse, Responder};
+use actix_web::{post, web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
+use serde_json::{json, Value};
 
-use crate::{admin_data, auth, AppState};
+use crate::{auth, AppState};
 
 #[derive(Serialize, Deserialize)]
 pub struct LoginDTO {
@@ -18,9 +18,10 @@ pub async fn login(body: web::Json<LoginDTO>, data: web::Data<AppState>) -> impl
     let admin = Query::find_admin_by_username(conn, body.username.to_owned())
         .await
         .expect("服务器出错");
+    let value: Value;
     match admin {
         Some(ad) => {
-            let value = if ad.password != body.password {
+            value = if ad.password != body.password {
                 json!({
                     "statusCode": 500,
                     "message": "密码错误"
@@ -34,14 +35,13 @@ pub async fn login(body: web::Json<LoginDTO>, data: web::Data<AppState>) -> impl
                     }
                 })
             };
-            HttpResponse::Ok().json(value)
         }
         None => {
-            let value = json!({
+            value = json!({
                 "statusCode": 500,
                 "message": "找不到用户"
             });
-            HttpResponse::Ok().json(value)
         }
     }
+    HttpResponse::Ok().json(value)
 }
