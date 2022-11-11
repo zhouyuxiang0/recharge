@@ -10,6 +10,7 @@ use std::env;
 use tera::Tera;
 mod admin;
 mod admin_data;
+mod api;
 mod auth;
 mod merchant;
 mod wallet;
