@@ -12,6 +12,7 @@ mod admin;
 mod admin_data;
 mod api;
 mod auth;
+mod life_recharge;
 mod merchant;
 mod wallet;
 
@@ -82,7 +83,7 @@ fn init(cfg: &mut web::ServiceConfig) {
     cfg.service(admin::login);
     cfg.service(wallet::recharge);
     cfg.service(wallet::edit_recharge_rate);
-    // cfg.service(edit);
+    cfg.service(life_recharge::life_recharge);
     // cfg.service(update);
     // cfg.service(delete);
 }

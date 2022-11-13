@@ -17,7 +17,8 @@ pub struct Model {
     pub discount: Decimal,
     #[sea_orm(column_type = "Decimal(Some((10, 2)))")]
     pub act_amount: Decimal,
-    pub r#type: i8,
+    #[sea_orm(column_name = "type")]
+    pub transaction_type: i8,
     pub create_time: DateTime,
 }
 
