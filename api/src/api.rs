@@ -1,3 +1,4 @@
+use actix_web::{error, Error};
 use chrono::Local;
 use crypto::digest::Digest;
 use crypto::md5::Md5;
@@ -66,9 +67,9 @@ impl LifeChargeParams {
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct LifeRechargeResp {
-    // pub code: i64,
-    pub statusCode: i64,
-    pub data: LifeRechargeRespData,
+    #[serde(rename = "statusCode")]
+    pub code: i64,
+    // pub data: LifeRechargeRespData,
 }
 #[derive(Serialize, Deserialize, Debug)]
 pub struct LifeRechargeRespData {
@@ -89,7 +90,10 @@ impl Api {
         }
     }
 
-    pub async fn lifeRecharge(&self, mut params: LifeChargeParams) -> Result<(), reqwest::Error> {
+    pub async fn life_recharge(
+        &self,
+        mut params: LifeChargeParams,
+    ) -> Result<LifeRechargeResp, Box<dyn std::error::Error>> {
         // let a = LifeChargeParams {};
         let url = self.host.to_string() + "/rec/v1/life/rec";
         let life_type = params.life_type.to_string();
@@ -103,7 +107,7 @@ impl Api {
         map.insert("money", money);
         map.insert("province", params.province);
         map.insert("city", params.city);
-        let sign = self.generateSign(&self.generateSignStr(map).as_str());
+        let sign = self.generate_sign(&self.generate_sign_str(map).as_str());
         params.sign = sign;
         let resp: LifeRechargeResp = reqwest::Client::new()
             // .post(url)
@@ -111,20 +115,22 @@ impl Api {
             .json(&LifeChargeParams::new())
             .send()
             .await?
-            .json()
+            .json::<LifeRechargeResp>()
             .await?;
-        println!("----------------------{:#?}", resp);
-        Ok(())
+        if resp.code != 1 {
+            Err(format!("充值失败 {:?}", resp).into())
+        } else {
+            Ok(resp)
+        }
     }
 
-    fn generateSign(&self, signStr: &str) -> String {
-        println!("{}", signStr);
+    fn generate_sign(&self, sign_str: &str) -> String {
         let mut hasher = Md5::new();
-        hasher.input_str(signStr);
+        hasher.input_str(sign_str);
         hasher.result_str().to_uppercase()
     }
 
-    fn generateSignStr(&self, map: HashMap<&str, String>) -> String {
+    fn generate_sign_str(&self, map: HashMap<&str, String>) -> String {
         let mut sign_str = String::from("");
         let mut keys: Vec<&str> = vec![];
         for (key, _val) in map.iter() {

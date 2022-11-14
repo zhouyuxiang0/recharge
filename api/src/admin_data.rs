@@ -27,7 +27,7 @@ impl FromRequest for AdminData {
                 let result = auth::validate_token(token);
                 match result {
                     Ok(data) => Ok(AdminData { id: data.claims.id }),
-                    Err(e) => Err(error::ErrorBadRequest(json!({
+                    Err(_) => Err(error::ErrorBadRequest(json!({
                         "statusCode": 401,
                         "message": "invalid Authorization"
                     }))),

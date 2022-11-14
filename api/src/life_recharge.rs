@@ -1,4 +1,4 @@
-use actix_web::{post, web, Error, HttpResponse, Responder};
+use actix_web::{error, post, web, Error, HttpResponse, Responder};
 use serde_json::json;
 
 use crate::{
@@ -14,9 +14,15 @@ pub async fn life_recharge(
 ) -> Result<HttpResponse, Error> {
     let conn = &data.conn;
     let api = Api::new();
-    api.lifeRecharge(LifeChargeParams::new()).await;
-    Ok(HttpResponse::Ok().json(json!({
-        "status_code": 200,
-        "message": "",
-    })))
+    let res = api.life_recharge(LifeChargeParams::new()).await;
+    match res {
+        Ok(_) => Ok(HttpResponse::Ok().json(json!({
+            "status_code": 200,
+            "message": "",
+        }))),
+        Err(e) => Err(error::ErrorInternalServerError(json!({
+            "statusCode": 500,
+            "message": ""
+        }))),
+    }
 }

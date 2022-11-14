@@ -1,7 +1,7 @@
-use ::entity::{merchant, merchant::Entity as Merchant, transaction, wallet};
+use ::entity::{merchant, transaction, wallet};
 use chrono::prelude::*;
 use sea_orm::{prelude::Decimal, *};
-use std::{str::FromStr, vec};
+use std::vec;
 
 pub struct CreateMerchantDto {
     pub appid: String,
