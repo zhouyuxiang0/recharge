@@ -3,13 +3,12 @@ use crypto::digest::Digest;
 use crypto::md5::Md5;
 use derive_more::Display;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use serde_json::json;
+use std::{collections::HashMap, hash::Hash};
 
 pub struct Api {
-    pub appid: &'static str,
-    pub secret: &'static str,
-    pub sign: String,
-    pub time: i64,
+    appid: &'static str,
+    secret: &'static str,
     host: &'static str,
 }
 #[derive(Debug, Display, Serialize, Deserialize)]
@@ -32,6 +31,9 @@ pub enum ElectricType {
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct LifeChargeParams {
+    appid: &'static str,
+    sign: String,
+    time: String,
     out_order_number: String,
     account: String,
     life_type: LifeType,
@@ -46,45 +48,83 @@ pub struct LifeChargeParams {
 impl LifeChargeParams {
     pub fn new() -> Self {
         LifeChargeParams {
-            out_order_number: "".to_string(),
-            account: "".to_string(),
+            out_order_number: "".into(),
+            account: "".into(),
             life_type: LifeType::Electric,
             r#type: Some(ElectricType::Gw),
             money: 10,
-            province: "".to_string(),
-            city: "".to_string(),
-            company: Some("".to_string()),
-            id_card: Some("".to_string()),
+            province: "".into(),
+            city: "".into(),
+            company: Some("".into()),
+            id_card: Some("".into()),
+            appid: Api::APP_ID,
+            sign: "".into(),
+            time: Local::now().timestamp().to_string(),
         }
     }
 }
 
+#[derive(Serialize, Deserialize, Debug)]
+pub struct LifeRechargeResp {
+    // pub code: i64,
+    pub statusCode: i64,
+    pub data: LifeRechargeRespData,
+}
+#[derive(Serialize, Deserialize, Debug)]
+pub struct LifeRechargeRespData {
+    pub order_number: String,
+    pub out_order_number: String,
+    pub pay_price: String,
+}
+
 impl Api {
+    const SECRET: &str = "secret";
+    const APP_ID: &str = "appid";
+    const HOST: &str = "http://baidu.com";
     pub fn new() -> Self {
         Api {
-            appid: "",
-            secret: "",
-            sign: "".to_string(),
-            time: Local::now().timestamp(),
-            host: "",
+            appid: Api::APP_ID,
+            secret: Api::SECRET,
+            host: Api::HOST,
         }
     }
 
-    pub fn lifeRecharge(&self, params: LifeChargeParams) {
+    pub async fn lifeRecharge(&self, mut params: LifeChargeParams) -> Result<(), reqwest::Error> {
         // let a = LifeChargeParams {};
         let url = self.host.to_string() + "/rec/v1/life/rec";
-        let mut map = HashMap::new();
         let life_type = params.life_type.to_string();
         let money = params.money.to_string();
-        map.insert("appid", self.appid);
-        let time = format!("{}", self.time);
-        map.insert("time", time.as_str());
-        map.insert("out_order_number", &params.out_order_number.as_str());
-        map.insert("account", &params.account.as_str());
-        map.insert("life_type", &life_type.as_str());
-        map.insert("money", &money.as_str());
-        map.insert("province", &params.province.as_str());
-        map.insert("city", &params.city.as_str());
+        let mut map = HashMap::new();
+        map.insert("appid", params.appid.into());
+        map.insert("time", params.time);
+        map.insert("out_order_number", params.out_order_number);
+        map.insert("account", params.account);
+        map.insert("life_type", life_type);
+        map.insert("money", money);
+        map.insert("province", params.province);
+        map.insert("city", params.city);
+        let sign = self.generateSign(&self.generateSignStr(map).as_str());
+        params.sign = sign;
+        let resp: LifeRechargeResp = reqwest::Client::new()
+            // .post(url)
+            .post("http://activ.test.epaynfc.com/psbc-tangshan?token=18395433055")
+            .json(&LifeChargeParams::new())
+            .send()
+            .await?
+            .json()
+            .await?;
+        println!("----------------------{:#?}", resp);
+        Ok(())
+    }
+
+    fn generateSign(&self, signStr: &str) -> String {
+        println!("{}", signStr);
+        let mut hasher = Md5::new();
+        hasher.input_str(signStr);
+        hasher.result_str().to_uppercase()
+    }
+
+    fn generateSignStr(&self, map: HashMap<&str, String>) -> String {
         let mut sign_str = String::from("");
         let mut keys: Vec<&str> = vec![];
         for (key, _val) in map.iter() {
@@ -94,21 +134,7 @@ impl Api {
         for ele in keys {
             sign_str = sign_str + ele + "=" + map.get(ele).unwrap() + "&";
         }
-        // for (key, val) in keys.iter() {
-        //     sign_str = sign_str + key + "=" + val + "&";
-        // }
-        sign_str = sign_str + "secret=" + self.secret;
-        let mut hasher = Md5::new();
-        hasher.input_str(&sign_str.as_str());
-        let sign = hasher.result_str().to_uppercase();
-        // assert_eq!(result[..], hex!("5eb63bbbe01eeed093cb22bb8f5acdc3"));
-        // let client = reqwest::Client::new();
-        // let res = client
-        //     .post("http://httpbin.org/post")
-        //     .json(&map)
-        //     .send()
-        //     .await?;
-        ()
+        sign_str + "secret=" + self.secret
     }
 }
 
