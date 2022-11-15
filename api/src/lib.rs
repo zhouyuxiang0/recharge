@@ -6,6 +6,7 @@ use migration::{
     sea_orm::{Database, DatabaseConnection},
     Migrator, MigratorTrait,
 };
+use reqwest::Client;
 use std::env;
 use tera::Tera;
 mod admin;
@@ -32,37 +33,33 @@ async fn not_found(data: web::Data<AppState>, request: HttpRequest) -> Result<Ht
 pub struct AppState {
     pub templates: tera::Tera,
     pub conn: DatabaseConnection,
+    pub http_client: Client,
 }
 
 #[actix_web::main]
 async fn start() -> std::io::Result<()> {
     std::env::set_var("RUST_LOG", "debug");
     tracing_subscriber::fmt::init();
-
-    // get env vars
     dotenvy::dotenv().ok();
     let db_url = env::var("DATABASE_URL").expect("DATABASE_URL is not set in .env file");
     let host = env::var("HOST").expect("HOST is not set in .env file");
     let port = env::var("PORT").expect("PORT is not set in .env file");
     let server_url = format!("{}:{}", host, port);
-
-    // establish connection to database and apply migrations
-    // -> create post table if not exists
     let conn = Database::connect(&db_url).await.unwrap();
     Migrator::up(&conn, None).await.unwrap();
-
-    // // load tera templates and build app state
+    let http_client = reqwest::Client::new();
     let templates = Tera::new(concat!(env!("CARGO_MANIFEST_DIR"), "/templates/**/*")).unwrap();
-    let state = AppState { templates, conn };
-    // let state = AppState { templates };
-
-    // create server and try to serve over socket if possible
+    let state = AppState {
+        templates,
+        conn,
+        http_client,
+    };
     let mut listenfd = ListenFd::from_env();
     let mut server = HttpServer::new(move || {
         App::new()
             .service(Files::new("/static", "./api/static"))
             .app_data(web::Data::new(state.clone()))
-            .wrap(middleware::Logger::default()) // enable logger
+            .wrap(middleware::Logger::default())
             .default_service(web::route().to(not_found))
             .configure(init)
     });

@@ -290,6 +290,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tera",
+ "tracing",
  "tracing-subscriber",
 ]
 

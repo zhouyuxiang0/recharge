@@ -1,14 +1,14 @@
-use actix_web::{error, Error};
 use chrono::Local;
 use crypto::digest::Digest;
 use crypto::md5::Md5;
 use derive_more::Display;
+use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use std::{collections::HashMap, hash::Hash};
+use std::collections::HashMap;
+use tracing::log::{log, Level};
 
 pub struct Api {
-    appid: &'static str,
     secret: &'static str,
     host: &'static str,
 }
@@ -84,7 +84,6 @@ impl Api {
     const HOST: &str = "http://baidu.com";
     pub fn new() -> Self {
         Api {
-            appid: Api::APP_ID,
             secret: Api::SECRET,
             host: Api::HOST,
         }
@@ -92,7 +91,8 @@ impl Api {
 
     pub async fn life_recharge(
         &self,
-        mut params: LifeChargeParams,
+        client: &Client,
+        params: &mut LifeChargeParams,
     ) -> Result<LifeRechargeResp, Box<dyn std::error::Error>> {
         // let a = LifeChargeParams {};
         let url = self.host.to_string() + "/rec/v1/life/rec";
@@ -100,25 +100,31 @@ impl Api {
         let money = params.money.to_string();
         let mut map = HashMap::new();
         map.insert("appid", params.appid.into());
-        map.insert("time", params.time);
-        map.insert("out_order_number", params.out_order_number);
-        map.insert("account", params.account);
+        map.insert("time", params.time.to_owned());
+        map.insert("out_order_number", params.out_order_number.to_owned());
+        map.insert("account", params.account.to_owned());
         map.insert("life_type", life_type);
         map.insert("money", money);
-        map.insert("province", params.province);
-        map.insert("city", params.city);
+        map.insert("province", params.province.to_owned());
+        map.insert("city", params.city.to_owned());
         let sign = self.generate_sign(&self.generate_sign_str(map).as_str());
-        params.sign = sign;
-        let resp: LifeRechargeResp = reqwest::Client::new()
+        params.sign = sign.to_owned();
+        let resp: LifeRechargeResp = client
             // .post(url)
             .post("http://activ.test.epaynfc.com/psbc-tangshan?token=18395433055")
-            .json(&LifeChargeParams::new())
+            .json(params)
             .send()
             .await?
             .json::<LifeRechargeResp>()
             .await?;
+        log!(Level::Info, "request: {:?}  response: {:?}", params, resp);
         if resp.code != 1 {
-            Err(format!("充值失败 {:?}", resp).into())
+            Err(json!({
+                "statusCode": 500,
+                "message": "充值失败"
+            })
+            .to_string()
+            .into())
         } else {
             Ok(resp)
         }
@@ -142,8 +148,4 @@ impl Api {
         }
         sign_str + "secret=" + self.secret
     }
-}
-
-pub fn test() {
-    // Api::new().lifeRecharge()
 }

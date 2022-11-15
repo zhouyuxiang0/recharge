@@ -10,9 +10,7 @@ impl MigrationTrait for Migration {
             .alter_table(
                 Table::alter()
                     .table(Transaction::Table)
-                    .add_column_if_not_exists(
-                        ColumnDef::new(Transaction::OrderId).string().not_null(),
-                    )
+                    .add_column(ColumnDef::new(Transaction::OrderId).string().not_null())
                     .to_owned(),
             )
             .await
