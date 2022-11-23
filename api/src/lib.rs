@@ -15,6 +15,7 @@ mod api;
 mod auth;
 mod life_recharge;
 mod merchant;
+mod response_err;
 mod wallet;
 
 async fn not_found(data: web::Data<AppState>, request: HttpRequest) -> Result<HttpResponse, Error> {

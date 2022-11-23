@@ -4,7 +4,7 @@ use actix_web::{post, web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::{auth, AppState};
+use crate::{auth, response_err::ResponseError, AppState};
 
 #[derive(Serialize, Deserialize)]
 pub struct LoginDTO {
@@ -13,15 +13,17 @@ pub struct LoginDTO {
 }
 
 #[post("/admin/login")]
-pub async fn login(body: web::Json<LoginDTO>, data: web::Data<AppState>) -> impl Responder {
+pub async fn login(
+    body: web::Json<LoginDTO>,
+    data: web::Data<AppState>,
+) -> Result<HttpResponse, ResponseError> {
     let conn = &data.conn;
     let admin = Query::find_admin_by_username(conn, body.username.to_owned())
         .await
-        .expect("服务器出错");
-    let value: Value;
-    match admin {
+        .map_err(|_| ResponseError::InternalError)?;
+    let value = match admin {
         Some(ad) => {
-            value = if ad.password != body.password {
+            if ad.password != body.password {
                 json!({
                     "statusCode": 500,
                     "message": "密码错误"
@@ -34,14 +36,12 @@ pub async fn login(body: web::Json<LoginDTO>, data: web::Data<AppState>) -> impl
                         "token": token
                     }
                 })
-            };
+            }
         }
-        None => {
-            value = json!({
-                "statusCode": 500,
-                "message": "找不到用户"
-            });
-        }
-    }
-    HttpResponse::Ok().json(value)
+        None => json!({
+            "statusCode": 500,
+            "message": "找不到用户"
+        }),
+    };
+    Ok(HttpResponse::Ok().json(value))
 }

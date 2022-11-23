@@ -1,4 +1,4 @@
-use crate::auth;
+use crate::{auth, response_err::ResponseError};
 use actix_web::{dev::Payload, error, Error, FromRequest, HttpRequest};
 use serde_json::json;
 use std::future::{ready, Ready};
@@ -24,18 +24,19 @@ impl FromRequest for AdminData {
                     .collect::<Vec<&str>>()
                     .pop()
                     .unwrap();
-                let result = auth::validate_token(token);
-                match result {
-                    Ok(data) => Ok(AdminData { id: data.claims.id }),
-                    Err(_) => Err(error::ErrorBadRequest(json!({
-                        "statusCode": 401,
-                        "message": "invalid Authorization"
+                let res =
+                    auth::validate_token(token).map_err(|_| ResponseError::InvalidAuthorization);
+                match res {
+                    Err(e) => Err(error::ErrorUnauthorized(json!({
+                        "statusCode": ResponseError::status_code(&e),
+                        "message": e.to_string()
                     }))),
+                    Ok(data) => Ok(AdminData { id: data.claims.id }),
                 }
             } else {
-                Err(error::ErrorUnauthorized(json!({
-                    "statusCode": 401,
-                    "message": "Authorization is not found"
+                Err(error::ErrorBadRequest(json!({
+                    "statusCode": ResponseError::status_code(&ResponseError::AuthorizationNotFound),
+                    "message": ResponseError::AuthorizationNotFound.to_string()
                 })))
             }
         })

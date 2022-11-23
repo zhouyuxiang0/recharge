@@ -2,11 +2,13 @@ use core::{sea_orm::prelude::Decimal, Mutation, Query};
 use std::str::FromStr;
 
 use actix_web::{post, web, Error, HttpResponse, Responder};
+use entity::wallet;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use crate::{
     admin_data::{self},
+    response_err::ResponseError,
     AppState,
 };
 
@@ -22,25 +24,30 @@ async fn recharge(
     recharge_dto: web::Json<RechargeDto>,
     _admin: admin_data::AdminData,
     data: web::Data<AppState>,
-) -> Result<HttpResponse, Error> {
+) -> Result<HttpResponse, ResponseError> {
     let db = &data.conn;
     // 查询钱包
-    let wallet = Query::find_wallet_by_id(db, recharge_dto.wallet_id.to_owned())
-        .await
-        .unwrap()
-        .expect("服务器出错");
-    let amount = Decimal::from_str(&recharge_dto.amount.as_str()).unwrap();
-    let rate = Decimal::from_str("1").unwrap() - wallet.rate;
-    let discount = amount * rate;
-    let act_amount = amount + discount;
-    Mutation::wallet_recharge(db, wallet.id, amount, rate, discount, act_amount)
-        .await
-        .expect("服务器出错");
-    // 钱包金额变更
-    Ok(HttpResponse::Ok().json(json!({
-        "statusCode": 200,
-        "message": "充值成功"
-    })))
+    let wallet: Option<wallet::Model> =
+        Query::find_wallet_by_id(db, recharge_dto.wallet_id.to_owned())
+            .await
+            .map_err(|_| ResponseError::InternalError)?;
+    match wallet {
+        Some(wallet) => {
+            let amount = Decimal::from_str(&recharge_dto.amount.as_str()).unwrap();
+            let rate = Decimal::from_str("1").unwrap() - wallet.rate;
+            let discount = amount * rate;
+            let act_amount = amount + discount;
+            Mutation::wallet_recharge(db, wallet.id, amount, rate, discount, act_amount)
+                .await
+                .map_err(|_| ResponseError::InternalError)?;
+            // 钱包金额变更
+            Ok(HttpResponse::Ok().json(json!({
+                "statusCode": 200,
+                "message": "充值成功"
+            })))
+        }
+        None => Err(ResponseError::ForbiddenWallet),
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize)]
