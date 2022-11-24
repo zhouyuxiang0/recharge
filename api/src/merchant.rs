@@ -5,6 +5,9 @@ use serde_json::json;
 
 use nanoid::nanoid;
 
+/**
+ * 创建商户
+ */
 #[post("/")]
 pub async fn create_merchant(
     data: web::Data<AppState>,

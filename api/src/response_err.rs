@@ -3,7 +3,7 @@ use actix_web::{error, http::header::ContentType, HttpResponse};
 use derive_more::{Display, Error};
 use serde_json::json;
 
-#[derive(Debug, Error, Display)]
+#[derive(Debug, Display)]
 pub enum ResponseError {
     #[display(fmt = "服务器出错")]
     InternalError,
@@ -13,6 +13,8 @@ pub enum ResponseError {
     InvalidAuthorization,
     #[display(fmt = "找不到钱包")]
     ForbiddenWallet,
+    #[display(fmt = "{_0}")]
+    ParamsValidateError(&'static str),
 }
 impl ResponseError {
     fn match_status_code(&self) -> i64 {
@@ -25,6 +27,7 @@ impl ResponseError {
             ResponseError::AuthorizationNotFound => 401,
             ResponseError::InvalidAuthorization => 401,
             ResponseError::ForbiddenWallet => 600,
+            ResponseError::ParamsValidateError(_) => 900,
         }
     }
 }

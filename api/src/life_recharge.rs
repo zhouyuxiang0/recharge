@@ -6,6 +6,9 @@ use crate::{
     AppState,
 };
 
+/**
+ * 生活缴费接口
+ */
 #[post("/life-recharge")]
 pub async fn life_recharge(
     data: web::Data<AppState>,

@@ -19,6 +19,9 @@ struct RechargeDto {
     pub amount: String,
 }
 
+/**
+ * 钱包充值
+ */
 #[post("/wallet/recharge")]
 async fn recharge(
     recharge_dto: web::Json<RechargeDto>,
@@ -55,6 +58,9 @@ pub struct EditRechargeRateDto {
     pub wallet_id: i64,
     pub rate: f64,
 }
+/**
+ * 编辑钱包充值比率
+ */
 #[post("/wallet/edit-rate")]
 pub async fn edit_recharge_rate(
     _user: admin_data::AdminData,
